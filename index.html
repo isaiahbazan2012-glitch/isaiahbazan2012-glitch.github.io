@@ -76,7 +76,7 @@ function surface(draw,shine){const t=paint(512,draw);t.wrapS=t.wrapT=THREE.Repea
 function floorFor(k){return floors[k]||(floors[k]=k===0?surface((g,r)=>{for(let y=0;y<512;y+=42){let x=r(-200,0);while(x<512){const n=r(120,260);g.fillStyle=`rgb(${r(88,122)|0},${r(58,80)|0},${r(34,50)|0})`;g.fillRect(x,y,n,42);g.fillStyle='#1d120a';g.fillRect(x,y,2,42);x+=n}g.fillStyle='#1d120a';g.fillRect(0,y,512,2)}for(let i=0;i<2500;i++){g.fillStyle=`rgba(20,10,4,${r(.08,.3)})`;g.fillRect(r(0,512),r(0,512),r(4,30),1)}},38):
 k===1?surface((g,r)=>{g.fillStyle='#3d464f';g.fillRect(0,0,512,512);for(let i=0;i<26000;i++){g.fillStyle=`rgba(${i%2?'0,0,0':'170,180,190'},${r(.08,.3)})`;g.fillRect(r(0,512),r(0,512),2,2)}g.fillStyle='rgba(0,0,0,.25)';for(let i=0;i<=512;i+=128){g.fillRect(i,0,2,512);g.fillRect(0,i,512,2)}},2):
 surface((g,r)=>{for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=(x+y)%2?'#b9b4a6':'#5b6660';g.fillRect(x*64,y*64,64,64)}g.strokeStyle='#33302a';g.lineWidth=3;for(let i=0;i<=512;i+=64){g.strokeRect(i,0,0,512);g.strokeRect(0,i,512,0)}for(let i=0;i<40;i++){g.fillStyle=`rgba(50,35,20,${r(.08,.25)})`;g.beginPath();g.ellipse(r(0,512),r(0,512),r(6,40),r(4,25),r(0,3),0,7);g.fill()}},55))}
-function tower(w,h,d,x,z){const s=skins[Math.random()*6|0],solidParts=[],door=Math.random()<.5?-1:1;
+function tower(w,h,d,x,z,skin){const s=skin||skins[Math.random()*6|0],solidParts=[],door=Math.random()<.5?-1:1;
 const shape=(bw,bh,bd,mats,px,py,pz,us,vs)=>{const geo=new THREE.BoxGeometry(bw,bh,bd),uv=geo.attributes.uv;for(let i=0;i<24;i++){const side=i>>2;if(side===2||side===3)continue;uv.setXY(i,uv.getX(i)*(side<2?bd:bw)/us,uv.getY(i)*bh/vs)}const m=new THREE.Mesh(geo,mats);m.position.set(px,py,pz);m.castShadow=m.receiveShadow=true;S.add(m);return m};
 shape(w,h-FH,d,[s,s,roof,roof,s,s],x,FH+(h-FH)/2,z,5,6);
 for(const sd of [-1,1]){solidParts.push(shape(.3,FH,d,[0,1,2,3,4,5].map(i=>i===(sd>0?1:0)?plaster:s),x+sd*(w/2-.15),FH/2,z,5,6));
@@ -89,17 +89,39 @@ for(const y of [FH,h])box(w+.5,.3,d+.5,0x77726a,x,y,z);
 for(const ox of[-w/4,w/4]){const l=new THREE.Mesh(new THREE.BoxGeometry(1.2,.05,.3),lampMat);l.position.set(x+ox,FH-.18,z);S.add(l)}
 return{face:s,solidParts,door,floor}}
 const towers=[];
-for(let bx=-192;bx<=192;bx+=24)for(let bz=-192;bz<=192;bz+=24){if(Math.random()<.1){for(let i=0;i<6;i++){const s=R1(1,3);walls.push(box(s,s*.6,s,0x5a544c,bx+R1(-7,7),s*.3,bz+R1(-7,7)))}continue}
-const w=R1(11,16),d=R1(11,16),h=R1(6,24),c=[0x5e5148,0x4d5258,0x66604f,0x56403a][Math.random()*4|0];const built=tower(w,h,d,bx,bz),face=built.face;walls.push(...built.solidParts);const kind=Math.random()*3|0;built.floor.material=floorFor(kind);towers.push({bx,bz,w,d,kind,door:built.door,g:null,stuff:[]});
-for(let i=0;i<4;i++){const s=R1(1,4);box(s,R1(1,3),s,c,bx+R1(-w/3,w/3),h+.5,bz+R1(-d/3,d/3))}
-const type=Math.random();
-if(type<.25){fire(bx,h+1,bz,w/3);smoke(bx,h+2,bz);const sd=Math.random()<.5?-1:1;fire(bx+sd*(w/2+.5),R1(2,6),bz+R1(-3,3),.4);fire(bx+R1(-3,3),1,bz+sd*(d/2+.8),.6)}
-else if(type<.45)smoke(bx+R1(-3,3),h,bz+R1(-3,3));
-else if(type<.75){const stick=(bw,bh,bd,x,y,z)=>{const o=box(bw,bh,bd,0,x,y,z);o.material=face;return o};
-for(const sd of [-1,1]){for(let x=-w/2+.5;x<w/2;x+=1){const t=R1(.2,3.5);stick(1,t,.5,bx+x,h+t/2,bz+sd*(d/2-.25))}for(let z=-d/2+.5;z<d/2;z+=1){const t=R1(.2,3.5);stick(.5,t,1,bx+sd*(w/2-.25),h+t/2,bz+z)}}
-for(let i=0;i<3;i++)stick(R1(3,6),.35,R1(2,5),bx+R1(-w/4,w/4),h+.4,bz+R1(-d/4,d/4)).rotation.set(R1(-.2,.2),R1(0,3),R1(-.2,.2));
-for(const sd of [-1,1]){const cz=bz+R1(-d/3,d/3);for(let i=0;i<22;i++){const q=R1(.4,1.4),out=R1(0,1.6),up=Math.max(0,1.6-out)*Math.random();stick(q,q*.7,q,bx+sd*(w/2+out+.7),q*.3+up,cz+R1(-2.2,2.2)).rotation.set(R1(-.4,.4),R1(0,3),R1(-.4,.4))}}}
-}
+// repeated pieces are instanced so the whole city's worth costs one draw call each
+const inst={slab:[],rail:[],broken:[],debris:[]};
+function piece(kind,w,h,d,x,y,z,rx=0,ry=0,rz=0){inst[kind].push([w,h,d,x,y,z,rx,ry,rz])}
+const glassSkin=(()=>{const t=paint(512,(g,r)=>{g.fillStyle='#20262c';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=64){const k=Math.random();g.fillStyle=k<.14?'#050608':k<.18?'#c9a45a':`rgb(${r(55,90)|0},${r(85,125)|0},${r(110,150)|0})`;g.fillRect(x+3,y+5,58,104);g.fillStyle='rgba(200,225,240,.18)';g.beginPath();g.moveTo(x+3,y+80);g.lineTo(x+40,y+5);g.lineTo(x+58,y+5);g.lineTo(x+3,y+109);g.fill();
+if(k>.86){g.strokeStyle='rgba(0,0,0,.8)';g.lineWidth=2;for(let i=0;i<6;i++){g.beginPath();g.moveTo(x+32,y+60);g.lineTo(x+r(4,60),y+r(6,108));g.stroke()}}}});
+t.wrapS=t.wrapT=THREE.RepeatWrapping;return new THREE.MeshPhongMaterial({map:t,shininess:90,specular:0x667788,fog:false,color:0x8d98a6})})();
+function skyscraper(x,z,height){const first=S.children.length,w=18,d=18,built=tower(w,height,d,x,z,glassSkin);walls.push(...built.solidParts);
+const steel=new THREE.MeshPhongMaterial({color:0x2a2e33,fog:false});const add=(bw,bh,bd,px,py,pz,m=steel)=>{const o=box(bw,bh,bd,0,px,py,pz);o.material=m;return o};
+add(12,14,12,x,height+7,z,glassSkin);add(13,.6,13,x,height+14,z);add(.5,16,.5,x+2,height+22,z-2);
+for(let i=0;i<22;i++)add(.35,R1(1,7),.35,x+R1(-6,6),height+15,z+R1(-6,6)).rotation.set(R1(-.5,.5),0,R1(-.5,.5));
+for(const y of[height*.35,height*.62,height*.85])for(const sx of[-1,1])add(w+.4,.4,.5,x,y,z+sx*d/2);
+S.children.slice(first).forEach(o=>o.userData.tall=true);fire(x+R1(-4,4),height+1,z+R1(-4,4),4);smoke(x,height+3,z);
+built.floor.material=floorFor(1);towers.push({bx:x,bz:z,w,d,kind:1,door:built.door,g:null,stuff:[]})}
+const SKY=[[-48,-48,88],[72,48,74]];
+for(let bx=-192;bx<=192;bx+=24)for(let bz=-192;bz<=192;bz+=24){const sky_=SKY.find(s=>s[0]===bx&&s[1]===bz);if(sky_){skyscraper(bx,bz,sky_[2]);continue}
+if(Math.random()<.08){for(let i=0;i<6;i++){const s=R1(1,3);walls.push(box(s,s*.6,s,0x5a544c,bx+R1(-7,7),s*.3,bz+R1(-7,7)))}continue}
+const apartment=Math.random()<.78,floorsUp=apartment?4+(Math.random()*3|0):1;
+const w=apartment?R1(13,17):R1(9,11),d=apartment?R1(13,17):R1(9,11),h=apartment?floorsUp*FH+.6:FH+R1(.4,1.2),c=[0x5e5148,0x4d5258,0x66604f,0x56403a][Math.random()*4|0];
+const built=tower(w,h,d,bx,bz),face=built.face;walls.push(...built.solidParts);const kind=apartment?(Math.random()<.8?0:2):Math.random()*3|0;built.floor.material=floorFor(kind);towers.push({bx,bz,w,d,kind,door:built.door,g:null,stuff:[]});
+if(apartment){ // balconies on the two sides without the entrance, some hanging broken
+for(let f=1;f<floorsUp;f++)for(const sx of[-1,1])for(const off of[-d/4,d/4]){if(Math.random()<.12)continue;const x=bx+sx*(w/2+.55),y=f*FH+.15,z=bz+off,tilt=Math.random()<.1?-sx*R1(.25,.6):0;
+piece('slab',1.1,.14,2.6,x,y,z,0,0,tilt);if(tilt)continue;piece('rail',.07,.07,2.6,x+sx*.52,y+1,z);for(let q=-1.25;q<=1.25;q+=.5)piece('rail',.05,1,.05,x+sx*.52,y+.5,z+q);for(const e of[-1.27,1.27])piece('rail',1.05,.07,.06,x,y+1,z+e)}
+for(let i=0;i<3;i++){const s=R1(1,2.4);box(s,R1(.8,1.8),s,c,bx+R1(-w/3,w/3),h+.6,bz+R1(-d/3,d/3))}
+const t=Math.random();if(t<.14){fire(bx,h+1,bz,w/3);smoke(bx,h+2,bz);const sd=Math.random()<.5?-1:1;fire(bx+sd*(w/2+.5),R1(2,6),bz+R1(-3,3),.4)}else if(t<.28)smoke(bx+R1(-3,3),h,bz+R1(-3,3))}
+else{ // small ruins: jagged broken walls, fallen slabs and rubble heaps
+for(const sd of[-1,1]){for(let x=-w/2+.4;x<w/2;x+=.8){const t=Math.random()<.25?0:R1(.2,2.8);if(t)piece('broken',.8,t,.34,bx+x,h+t/2,bz+sd*(d/2-.18))}for(let z=-d/2+.4;z<d/2;z+=.8){const t=Math.random()<.25?0:R1(.2,2.8);if(t)piece('broken',.34,t,.8,bx+sd*(w/2-.18),h+t/2,bz+z)}
+const cz=bz+R1(-d/3,d/3);for(let i=0;i<26;i++){const q=R1(.2,.9),out=R1(0,1.4),up=(1.4-out)*Math.random();piece('debris',q,q*.6,q,bx+sd*(w/2+out+.4),q*.25+up,cz+R1(-2,2),R1(-.6,.6),R1(0,3),R1(-.6,.6))}
+piece('broken',.25,R1(2,3.5),R1(1.5,2.5),bx+sd*(w/2+.9),1,bz+R1(-d/3,d/3),0,0,sd*R1(.5,.9))}
+for(let i=0;i<4;i++)piece('debris',R1(2,4),.25,R1(1.5,3),bx+R1(-w/4,w/4),h+R1(.3,.9),bz+R1(-d/4,d/4),R1(-.35,.35),R1(0,3),R1(-.35,.35));
+if(Math.random()<.15)fire(bx,h+.5,bz,2),smoke(bx,h+1,bz)}}
+{const unit_=new THREE.BoxGeometry(1,1,1),look={slab:0x8a857a,rail:0x26282b,broken:0x7d5446,debris:0x66615a},o=new THREE.Object3D();
+for(const k in inst){const list=inst[k];if(!list.length)continue;const mesh=new THREE.InstancedMesh(unit_,new THREE.MeshPhongMaterial({color:look[k],shininess:6,flatShading:true}),list.length);
+list.forEach(([w,h,d,x,y,z,rx,ry,rz],i)=>{o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(w,h,d);o.updateMatrix();mesh.setMatrixAt(i,o.matrix)});mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;S.add(mesh)}}
 const pm=(c,sh=60,sp=0x777777)=>new THREE.MeshPhongMaterial({color:c,shininess:sh,specular:sp}),glass=pm(0x14202a,140,0xaabbcc),tyre=pm(0x0d0d0e,6,0x111111),alloy=pm(0x8c9096,90,0xcccccc),trim=pm(0x1a1b1d,20,0x222222),lamp=pm(0xd8d6c0,120,0xffffff),tail=pm(0x7a0d0a,80,0x884444),paints=[0x6b2f25,0x2f4256,0x55584f,0x8a8d90,0x1d1e21,0x7a6a2a].map(c=>pm(c)),rust=pm(0x4a2c1a,5,0x110800),burnt=pm(0x17130f,8,0x111111);
 function side(pts,w){const sh=new THREE.Shape();pts.forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));const g=new THREE.ExtrudeGeometry(sh,{depth:w-.16,bevelEnabled:true,bevelThickness:.08,bevelSize:.06,bevelSegments:3});g.rotateY(-Math.PI/2);g.translate((w-.16)/2,0,0);return g}
 const bodyG=side([[-2.15,.42],[-2.2,.72],[-1.95,.92],[-1,1.02],[1.35,1.05],[2.1,.98],[2.2,.6],[2.1,.4],[1.75,.4],[1.65,.74],[1.35,.86],[1.05,.74],[.95,.4],[-.95,.4],[-1.05,.74],[-1.35,.86],[-1.65,.74],[-1.75,.4]],2),
@@ -147,7 +169,7 @@ function free(){let x,z;do{x=Math.random()*430-215;z=Math.random()*430-215}while
 function move(p,dx,dz,r){if(!hit(p.x+dx,p.z,r))p.x+=dx;if(!hit(p.x,p.z+dz,r))p.z+=dz}
 const paving=paint(256,(g,r)=>{g.fillStyle='#5d5b56';g.fillRect(0,0,256,256);for(let i=0;i<2500;i++){g.fillStyle=`rgba(0,0,0,${r(.05,.3)})`;g.fillRect(r(0,256),r(0,256),r(1,4),r(1,4))}g.strokeStyle='#2c2b29';g.lineWidth=2;for(let i=0;i<=256;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.moveTo(0,i);g.lineTo(256,i);g.stroke()}}),walk=new THREE.MeshPhongMaterial({map:paving,bumpMap:paving,bumpScale:.06,shininess:8,specular:0x111111});
 for(let x=-192;x<=192;x+=24)for(let z=-192;z<=192;z+=24){box(19,.024,19,0,x,0,z).material=walk;const lx=x+10,lz=z+10,lean=Math.random()<.2?R1(-.4,.4):0;box(.18,6,.18,0x22252a,lx,3,lz).rotation.z=lean;box(1.2,.12,.3,0x22252a,lx-.5-lean*3,6,lz)}
-const scenery=S.children.filter(o=>o.userData.car||o.isMesh&&(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere.radius<100));
+const scenery=S.children.filter(o=>o.userData.car||o.isMesh&&!o.isInstancedMesh&&!o.userData.tall&&(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere.radius<100));
 const exits=[['North',0,-1],['North East',1,-1],['East',1,0],['South East',1,1],['South',0,1],['South West',-1,1],['West',-1,0],['North West',-1,-1]].map(([name,ex,ez])=>{const x=ex*212,z=ez*212,pad=box(3,.1,3,0x22ff77,x,.05,z),beam=box(.8,120,.8,0x22ff77,x,60,z);beam.material=new THREE.MeshBasicMaterial({color:0x22ff77,fog:false});return{name,x,z,pad,beam,open:false}});
 R.shadowMap.enabled=!LITE;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const sol=new THREE.DirectionalLight(0xffffff,1);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);sol.shadow.bias=-.0008;Object.assign(sol.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:180});S.add(sol,sol.target);
