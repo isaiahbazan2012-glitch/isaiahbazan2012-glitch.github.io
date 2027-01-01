@@ -13,44 +13,84 @@ const $=i=>document.getElementById(i),R=new THREE.WebGLRenderer({antialias:true}
 R.setSize(innerWidth,innerHeight);R.xr.enabled=true;document.body.prepend(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color(0x8ec9ee);
 const C=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.05,600),rig=new THREE.Group();C.position.y=1.7;rig.add(C);S.add(rig);
-S.add(new THREE.HemisphereLight(0xffffff,0x556644,1));
-// ---- the ocean: you stand on the sea floor ----
-const WATER=0x0b5a7a;S.background=new THREE.Color(WATER);S.fog=new THREE.Fog(WATER,3,38);
-const rnd=(a,b)=>a+Math.random()*(b-a),mat=c=>new THREE.MeshLambertMaterial({color:c});
-const sandGeo=new THREE.PlaneGeometry(200,200,140,140),sp=sandGeo.attributes.position;
-for(let i=0;i<sp.count;i++){const x=sp.getX(i),y=sp.getY(i),far=Math.min(1,Math.hypot(x,y)/8);sp.setZ(i,(Math.sin(x*.35)*Math.cos(y*.28)*.5+Math.sin(x*1.7+y*.9)*.06)*far+rnd(-.02,.02))}
-sandGeo.computeVertexNormals();const sand=new THREE.Mesh(sandGeo,mat(0xc9b583));sand.rotation.x=-Math.PI/2;S.add(sand);
-const rockGeo=new THREE.DodecahedronGeometry(1,0),rocks=[0x4d5350,0x5e5a4e,0x3f4a4c].map(mat);
-for(let i=0;i<120;i++){const a=rnd(0,7),r=rnd(4,45),s=rnd(.15,1.3),o=new THREE.Mesh(rockGeo,rocks[i%3]);o.position.set(Math.cos(a)*r,s*.25,Math.sin(a)*r);o.scale.set(s,s*rnd(.4,.9),s);o.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));S.add(o)}
-const coralGeo=new THREE.CylinderGeometry(.03,.07,1,6),corals=[0xd8506a,0xe8863a,0x9a55b8,0xe0c04a].map(mat);
-for(let i=0;i<60;i++){const a=rnd(0,7),r=rnd(3.5,30),g=new THREE.Group(),m=corals[i%4];g.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
-for(let j=0;j<6;j++){const c=new THREE.Mesh(coralGeo,m),len=rnd(.25,.8);c.scale.y=len;c.rotation.set(rnd(-.8,.8),0,rnd(-.8,.8));c.position.set(0,len/2,0).applyEuler(c.rotation);g.add(c)}S.add(g)}
-const weedMat=new THREE.MeshLambertMaterial({color:0x2f7a3a,side:THREE.DoubleSide}),weedGeo=new THREE.PlaneGeometry(.12,1,1,6),weeds=[];weedGeo.translate(0,.5,0);
-for(let i=0;i<220;i++){const a=rnd(0,7),r=rnd(3,32),w=new THREE.Mesh(weedGeo,weedMat);w.position.set(Math.cos(a)*r,-.05,Math.sin(a)*r);w.rotation.y=rnd(0,7);w.scale.y=rnd(.5,2.6);S.add(w);weeds.push(w)}
-const surface=new THREE.Mesh(new THREE.PlaneGeometry(200,200,60,60),new THREE.MeshBasicMaterial({color:0x8fe0ee,transparent:true,opacity:.28,side:THREE.DoubleSide,wireframe:true}));surface.rotation.x=Math.PI/2;surface.position.y=9;S.add(surface);
-const rays=[];const rayMat=new THREE.MeshBasicMaterial({color:0xbfefff,transparent:true,opacity:.06,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-for(let i=0;i<10;i++){const o=new THREE.Mesh(new THREE.CylinderGeometry(.3,1.6,10,10,1,true),rayMat);o.position.set(rnd(-14,14),4.5,rnd(-18,8));o.rotation.z=.25;S.add(o);rays.push(o)}
-const bubbleGeo=new THREE.SphereGeometry(.025,8,6),bubbleMat=new THREE.MeshBasicMaterial({color:0xdff8ff,transparent:true,opacity:.5}),bubbles=[];
-for(let i=0;i<90;i++){const o=new THREE.Mesh(bubbleGeo,bubbleMat);o.position.set(rnd(-12,12),rnd(0,9),rnd(-14,8));o.scale.setScalar(rnd(.4,1.6));S.add(o);bubbles.push(o)}
-function sea(t,dt){for(const w of weeds){w.rotation.z=Math.sin(t*.0012+w.position.x)*.22}
-for(const o of bubbles){o.position.y+=dt*rnd(.3,.7);if(o.position.y>9)o.position.y=0}
-rays.forEach((o,i)=>o.rotation.z=.25+Math.sin(t*.0004+i)*.08);surface.position.y=9+Math.sin(t*.001)*.15}
-// a fish that swims in a slow circle in front of where you start
-const fish=new THREE.Group(),skin=new THREE.MeshPhongMaterial({color:0xff7a1a,shininess:80,specular:0x886644}),white=new THREE.MeshPhongMaterial({color:0xfff3e0}),black=new THREE.MeshBasicMaterial({color:0x080808});
-const blob=(parent,m,sx,sy,sz,x,y,z)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);parent.add(o);return o};
-const fin=(parent,pts,x,y,z)=>{const s=new THREE.Shape();pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));const o=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshPhongMaterial({color:0xff9a2e,side:THREE.DoubleSide}));o.rotation.y=-Math.PI/2;o.position.set(x,y,z);parent.add(o);return o};
-blob(fish,skin,.09,.15,.28,0,0,0);blob(fish,white,.093,.153,.035,0,0,.08);blob(fish,white,.075,.12,.03,0,0,-.13);
-for(const sx of[-1,1]){blob(fish,white,.022,.035,.035,sx*.07,.04,.18);blob(fish,black,.012,.018,.018,sx*.088,.04,.19);fin(fish,[[0,0],[-.12,.02],[-.08,-.09]],sx*.085,-.05,.07).rotation.y=-Math.PI/2+sx*.5}
-fin(fish,[[.1,0],[-.06,.11],[-.16,0]],0,.13,0);
-const tail=new THREE.Group();tail.position.z=-.25;fish.add(tail);fin(tail,[[0,0],[-.19,.15],[-.13,0],[-.19,-.15]],0,0,0);S.add(fish);
-function swim(t){const a=t*.0006;fish.position.set(Math.sin(a)*1.2,1.4+Math.sin(t*.0015)*.12,-2.5+Math.cos(a)*1.2);fish.rotation.y=a+Math.PI/2;tail.rotation.y=Math.sin(t*.012)*.5}
+// ---- the facility ----
+S.background=new THREE.Color(0x07090b);
+S.add(new THREE.HemisphereLight(0xdfe8f0,0x303236,.62));
+const rnd=(a,b)=>a+Math.random()*(b-a),H=4;
+function tex(size,draw,rx,ry){const cv=document.createElement('canvas');cv.width=cv.height=size;draw(cv.getContext('2d'),size);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);t.anisotropy=R.capabilities.getMaxAnisotropy();return t}
+const grime=(g,s,n)=>{for(let i=0;i<n;i++){g.fillStyle=`rgba(${i%4?'0,0,0':'255,255,255'},${rnd(.03,.1)})`;g.fillRect(rnd(0,s),rnd(0,s),rnd(1,5),rnd(1,5))}};
+const floorTex=tex(256,(g,s)=>{g.fillStyle='#575c60';g.fillRect(0,0,s,s);grime(g,s,2600);g.strokeStyle='#2b2e31';g.lineWidth=5;g.strokeRect(0,0,s,s);g.fillStyle='#2b2e31';for(const x of[16,s-16])for(const y of[16,s-16]){g.beginPath();g.arc(x,y,4,0,7);g.fill()}},.5,.5);
+const wallTex=tex(256,(g,s)=>{g.fillStyle='#aab0b3';g.fillRect(0,0,s,s);g.fillStyle='#4b5258';g.fillRect(0,s*.72,s,s*.28);g.fillStyle='#e0a81c';g.fillRect(0,s*.68,s,s*.04);grime(g,s,1600);g.fillStyle='rgba(0,0,0,.4)';g.fillRect(0,0,3,s);g.fillRect(0,s*.34,s,2)});
+const ceilTex=tex(128,(g,s)=>{g.fillStyle='#34383c';g.fillRect(0,0,s,s);grime(g,s,500);g.strokeStyle='#1c1e20';g.lineWidth=4;g.strokeRect(0,0,s,s)},.5,.5);
+const hazard=tex(64,(g,s)=>{g.fillStyle='#e0a81c';g.fillRect(0,0,s,s);g.fillStyle='#17181a';for(let i=-s;i<s*2;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i+16,0);g.lineTo(i+16-s,s);g.lineTo(i-s,s);g.fill()}},4,1);
+const phong=(o)=>new THREE.MeshPhongMaterial({shininess:24,specular:0x222222,...o}),flat=c=>phong({color:c}),glow=c=>new THREE.MeshBasicMaterial({color:c});
+const wallMat=phong({map:wallTex}),steel=phong({color:0x777f86,shininess:70,specular:0x888888}),dark=flat(0x24282c),white=glow(0xeaf6ff),red=glow(0xff3322),green=glow(0x35ff7a),cyan=glow(0x35d8ff);
+const cube=new THREE.BoxGeometry(1,1,1),cyl=new THREE.CylinderGeometry(1,1,1,24);
+function mesh(geo,m,x,y,z,sx,sy,sz){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);S.add(o);return o}
+// floor plan as 1 m cells: a centre hall, four corridors and four rooms
+const cells=new Set(),key=(x,z)=>Math.floor(x)+','+Math.floor(z),blocks=[];
+function area(x0,z0,x1,z1){for(let x=x0;x<x1;x++)for(let z=z0;z<z1;z++)cells.add(x+','+z)}
+area(-8,-8,8,8);area(-2,-18,2,-8);area(-2,8,2,18);area(8,-2,18,2);area(-18,-2,-8,2);
+area(-9,-34,9,-18);area(-7,18,7,32);area(18,-7,32,7);area(-32,-7,-18,7);
+const solid=(x,z,w,d)=>blocks.push([x-w/2,x+w/2,z-d/2,z+d/2]);
+const walkable=(x,z,r=.3)=>[[-r,-r],[r,-r],[-r,r],[r,r]].every(([a,b])=>cells.has(key(x+a,z+b)))&&!blocks.some(([a,b,c,d])=>x>a-r&&x<b+r&&z>c-r&&z<d+r);
+{const tile=new THREE.PlaneGeometry(1,1),floorM=phong({map:floorTex,shininess:40}),ceilM=phong({map:ceilTex}),wallGeo=new THREE.PlaneGeometry(1,H),walls=[],o=new THREE.Object3D();
+const fl=new THREE.InstancedMesh(tile,floorM,cells.size),ce=new THREE.InstancedMesh(tile,ceilM,cells.size);let i=0;
+for(const c of cells){const[x,z]=c.split(',').map(Number);o.position.set(x+.5,0,z+.5);o.rotation.set(-Math.PI/2,0,0);o.updateMatrix();fl.setMatrixAt(i,o.matrix);o.position.y=H;o.rotation.set(Math.PI/2,0,0);o.updateMatrix();ce.setMatrixAt(i++,o.matrix);
+for(const[dx,dz,ry]of[[-1,0,Math.PI/2],[1,0,-Math.PI/2],[0,-1,0],[0,1,Math.PI]])if(!cells.has((x+dx)+','+(z+dz)))walls.push([x+.5+dx*.5,z+.5+dz*.5,ry])}
+const wm=new THREE.InstancedMesh(wallGeo,wallMat,walls.length);walls.forEach(([x,z,ry],i)=>{o.position.set(x,H/2,z);o.rotation.set(0,ry,0);o.updateMatrix();wm.setMatrixAt(i,o.matrix)});
+for(const m of[fl,ce,wm]){m.frustumCulled=false;S.add(m)}}
+// ceiling light panels
+for(const[x,z]of[[-4,-4],[4,-4],[-4,4],[4,4],[0,-13],[0,13],[13,0],[-13,0],[-4,-23],[4,-23],[-4,-30],[4,-30],[-3,23],[3,23],[0,29],[22,-3],[22,3],[28,0],[-22,0],[-28,0]])mesh(cube,white,x,H-.04,z,1.6,.06,.5);
+const lamp=(c,i,x,z,d=20)=>{const l=new THREE.PointLight(c,i,d,1.5);l.position.set(x,3.3,z);S.add(l);return l};
+lamp(0xfff2dd,.6,0,0);const alarm=lamp(0xff5533,1,0,-26,22);lamp(0x66ffaa,.8,25,0);lamp(0x55aaff,.8,-25,0);lamp(0xffd9a0,.7,0,25);
+// signs over each corridor
+function sign(text,x,z,ry){const t=tex(256,(g)=>{g.fillStyle='#101316';g.fillRect(0,0,256,256);g.fillStyle='#e0a81c';g.font='bold 44px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,128,240)});t.repeat.set(1,.25);t.offset.set(0,.375);
+const o=mesh(new THREE.PlaneGeometry(3,.75),new THREE.MeshBasicMaterial({map:t}),x,3.4,z,1,1,1);o.rotation.y=ry}
+sign('REACTOR',0,-7.97,0);sign('STORAGE',0,7.97,Math.PI);sign('LAB',7.97,0,-Math.PI/2);sign('SERVERS',-7.97,0,Math.PI/2);
+// sliding doors that open when you get close
+const doors=[];function door(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;S.add(g);const leaves=[-1,1].map(s=>{const l=new THREE.Mesh(cube,steel);l.scale.set(2,3,.14);l.position.set(s,1.5,0);const stripe=new THREE.Mesh(cube,phong({map:hazard}));stripe.scale.set(1,.1,1.15);stripe.position.y=-.1;l.add(stripe);g.add(l);return l});
+for(const[px,py,sx,sy]of[[-2,1.5,.16,3],[2,1.5,.16,3],[0,3.5,4,1]]){const f=new THREE.Mesh(cube,dark);f.scale.set(sx,sy,.24);f.position.set(px,py,0);if(sx>1)f.position.z=0;g.add(f)}doors.push({x,z,leaves,open:0})}
+door(0,-18,0);door(0,18,0);door(18,0,Math.PI/2);door(-18,0,Math.PI/2);
+// centre hall: pillars and a round command desk
+for(const x of[-5,5])for(const z of[-5,5]){mesh(cyl,steel,x,H/2,z,.4,H,.4);mesh(cyl,phong({map:hazard}),x,.5,z,.43,1,.43);solid(x,z,.8,.8)}
+mesh(cyl,dark,0,.5,0,1.3,1,1.3);mesh(cyl,steel,0,1.04,0,1.45,.08,1.45);const holo=mesh(new THREE.IcosahedronGeometry(.55,1),new THREE.MeshBasicMaterial({color:0x35d8ff,wireframe:true}),0,1.9,0,1,1,1);solid(0,0,2.6,2.6);
+// reactor room
+const core=mesh(cyl,glow(0x6fffe8),0,2,-26,.7,3.4,.7);mesh(cyl,dark,0,.2,-26,2,.4,2);mesh(cyl,dark,0,3.85,-26,1.6,.3,1.6);
+const rings=[1,2,3].map(y=>{const o=mesh(new THREE.TorusGeometry(1.25,.09,10,40),steel,0,y,-26,1,1,1);o.rotation.x=Math.PI/2;return o});
+mesh(cyl,phong({map:hazard}),0,.08,-26,2.7,.16,2.7);solid(0,-26,4.4,4.4);
+for(const x of[-7.5,7.5])for(const z of[-31,-26,-21]){mesh(cyl,steel,x,1.2,z,.75,2.4,.75);mesh(cyl,red,x,2.46,z,.18,.1,.18);solid(x,z,1.5,1.5)}
+// lab: specimen tanks and benches
+const liquid=new THREE.MeshPhongMaterial({color:0x2bd97a,emissive:0x0d5a30,transparent:true,opacity:.38,depthWrite:false}),specimens=[];
+for(const x of[21,25,29])for(const z of[-5.6,5.6]){mesh(cyl,dark,x,.25,z,.85,.5,.85);mesh(cyl,dark,x,3.2,z,.85,.3,.85);
+const s=mesh(new THREE.DodecahedronGeometry(.3,1),flat(0x52604a),x,1.7,z,1,1.7,.8);specimens.push(s);mesh(cyl,liquid,x,1.77,z,.7,2.55,.7);solid(x,z,1.7,1.7)}
+for(const x of[22.5,27.5]){mesh(cube,steel,x,.95,0,2.4,.1,1.1);for(const a of[-1.1,1.1])for(const b of[-.45,.45])mesh(cube,dark,x+a,.45,b,.08,.9,.08);for(let i=0;i<7;i++)mesh(cyl,i%2?cyan:green,x+rnd(-1,1),1.12,rnd(-.4,.4),.05,rnd(.12,.28),.05);solid(x,0,2.4,1.1)}
+// server room: racks with blinking lights
+const leds=[];for(const x of[-29,-25.5,-22])for(const z of[-4.4,4.4]){mesh(cube,dark,x,1.4,z,1.2,2.8,3);for(const s of[-1,1])for(let y=.35;y<2.7;y+=.22){mesh(cube,steel,x+s*.61,y,z,.02,.03,2.8);for(let i=0;i<3;i++)leds.push(mesh(cube,[green,cyan,red][Math.random()<.85?i%2:2],x+s*.62,y+.09,z+rnd(-1.3,1.3),.02,.035,.05))}solid(x,z,1.2,3)}
+// storage: crates and barrels
+const wood=phong({map:tex(128,(g,s)=>{g.fillStyle='#6b5232';g.fillRect(0,0,s,s);grime(g,s,700);g.strokeStyle='#33261a';g.lineWidth=10;g.strokeRect(0,0,s,s);g.beginPath();g.moveTo(0,0);g.lineTo(s,s);g.stroke()})});
+for(const[x,z]of[[-5,21],[-5,26],[-4.5,30],[5,21],[5,27],[1,30.5]]){mesh(cube,wood,x,.65,z,1.3,1.3,1.3);if(Math.random()<.7)mesh(cube,wood,x+rnd(-.15,.15),1.75,z+rnd(-.15,.15),.9,.9,.9).rotation.y=rnd(0,1);solid(x,z,1.3,1.3)}
+for(const[x,z]of[[-2.5,30.6],[-1.7,30.2],[5.4,30.4],[4.5,30.8]]){mesh(cyl,flat(0x8a2f22),x,.6,z,.38,1.2,.38);solid(x,z,.75,.75)}
+// pipes along the corridor ceilings
+for(const[x,z,len,along]of[[-1.7,-13,10,0],[1.7,13,10,0],[13,-1.7,10,1],[-13,1.7,10,1]]){const p=mesh(cyl,flat(0x8a6a2a),x,3.7,z,.12,len,.12);p.rotation.set(along?0:Math.PI/2,0,along?Math.PI/2:0)}
+function facility(t,dt,p){holo.rotation.y=t*.0006;holo.rotation.x=t*.0003;core.scale.x=core.scale.z=.7+Math.sin(t*.004)*.05;rings.forEach((r,i)=>r.position.y=1+i+Math.sin(t*.0015+i*2)*.35);
+alarm.intensity=.8+Math.sin(t*.003)*.5;specimens.forEach((s,i)=>{s.position.y=1.7+Math.sin(t*.001+i)*.1;s.rotation.y=t*.0002+i});
+if(Math.random()<dt*20)for(let i=0;i<5;i++){const l=leds[Math.random()*leds.length|0];l.visible=!l.visible}
+for(const d of doors){d.open=Math.max(0,Math.min(1,d.open+(Math.hypot(p.x-d.x,p.z-d.z)<4?dt:-dt)*2.5));d.leaves.forEach((l,i)=>l.position.x=(i?1:-1)*(1+d.open*1.85))}}
 addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
-let last=0,turned=false;const q=new THREE.Quaternion(),fwd=new THREE.Vector3(),head=new THREE.Vector3();
+let last=0,turned=false,yaw=0,pitch=0,drag=null;const q=new THREE.Quaternion(),fwd=new THREE.Vector3(),head=new THREE.Vector3(),keys={};
+rig.position.z=5.5;
+function walk(mx,mz){head.setFromMatrixPosition(R.xr.isPresenting?R.xr.getCamera(C).matrixWorld:C.matrixWorld);if(walkable(head.x+mx,head.z))rig.position.x+=mx,head.x+=mx;if(walkable(head.x,head.z+mz))rig.position.z+=mz}
+onkeydown=e=>{keys[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()};onkeyup=e=>keys[e.code]=0;onblur=()=>{for(const k in keys)keys[k]=0};
+const el=R.domElement;el.style.touchAction='none';el.onpointerdown=e=>{drag=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)};el.onpointerup=el.onpointercancel=()=>drag=null;
+el.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.005;pitch=Math.max(-1.3,Math.min(1.3,pitch+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]};
 R.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;const session=R.xr.getSession();
 if(session)for(const src of session.inputSources){const a=src.gamepad&&src.gamepad.axes;if(!a)continue;const x=a[2]||0,y=a[3]||0,cam=R.xr.getCamera(C);
-if(src.handedness==='left'&&Math.hypot(x,y)>.18){cam.getWorldQuaternion(q);fwd.set(x,0,y).applyQuaternion(q);fwd.y=0;rig.position.addScaledVector(fwd.normalize(),Math.min(1,Math.hypot(x,y))*3*dt)}
+if(src.handedness==='left'&&Math.hypot(x,y)>.18){cam.getWorldQuaternion(q);fwd.set(x,0,y).applyQuaternion(q);fwd.y=0;fwd.normalize().multiplyScalar(Math.min(1,Math.hypot(x,y))*3*dt);walk(fwd.x,fwd.z)}
 if(src.handedness==='right'){if(!turned&&Math.abs(x)>.7){head.setFromMatrixPosition(cam.matrixWorld);const ang=-Math.sign(x)*Math.PI/6;rig.position.sub(head).applyAxisAngle(new THREE.Vector3(0,1,0),ang).add(head);rig.position.y=0;rig.rotation.y+=ang;turned=true}if(Math.abs(x)<.3)turned=false}}
-swim(t);sea(t,dt);R.render(S,C)});
+else{const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);C.rotation.set(pitch,yaw,0,'YXZ');
+if(f||s)walk((-Math.sin(yaw)*f+Math.cos(yaw)*s)*3*dt,(-Math.cos(yaw)*f-Math.sin(yaw)*s)*3*dt)}
+head.setFromMatrixPosition(session?R.xr.getCamera(C).matrixWorld:C.matrixWorld);facility(t,dt,head);R.render(S,C)});
 const vrb=$('vrb');
 const noVR=why=>{vrb.textContent='VR not available here';$('msg').textContent=why};
 vrb.onclick=async auto=>{try{const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});session.addEventListener('end',()=>$('menu').style.display='flex');C.position.y=0;await R.xr.setSession(session);$('menu').style.display='none'}catch(e){if(auto!==true)noVR('VR could not start: '+e.message)}};
