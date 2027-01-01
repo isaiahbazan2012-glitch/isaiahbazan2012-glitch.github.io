@@ -1,0 +1,61 @@
+name: Build Quest APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/apk.yml']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm install -g @meta-quest/bubblewrap-cli
+      - name: Signing key (kept in the Actions cache, never committed)
+        uses: actions/cache@v4
+        with:
+          path: ~/signing
+          key: quest-signing-key-v1
+      - name: Build the APK
+        run: |
+          set -eo pipefail
+          mkdir -p ~/signing ~/.bubblewrap /tmp/twa
+          [ -f ~/signing/pass ] || openssl rand -hex 16 > ~/signing/pass
+          PASS=$(cat ~/signing/pass)
+          echo "::add-mask::$PASS"
+          [ -f ~/signing/key.jks ] || keytool -genkeypair -keystore ~/signing/key.jks -alias game -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=Monster Extraction"
+          [ -e "$ANDROID_HOME/bin" ] || sudo ln -s "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/bin"
+          echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_HOME\"}" > ~/.bubblewrap/config.json
+          HOST="${GITHUB_REPOSITORY_OWNER}.github.io"
+          RAW="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main"
+          cat > /tmp/twa/twa-manifest.json <<JSON
+          {"packageId":"com.monsterextraction.game","host":"$HOST","name":"Monster Extraction","launcherName":"Monsters",
+           "display":"standalone","orientation":"landscape","themeColor":"#000000","navigationColor":"#000000","backgroundColor":"#000000",
+           "enableNotifications":false,"startUrl":"/","iconUrl":"$RAW/icon-512.png","maskableIconUrl":"$RAW/icon-512.png",
+           "webManifestUrl":"https://$HOST/manifest.webmanifest","fullScopeUrl":"https://$HOST/",
+           "signingKey":{"path":"$HOME/signing/key.jks","alias":"game"},"appVersionName":"1.$GITHUB_RUN_NUMBER","appVersionCode":$GITHUB_RUN_NUMBER,
+           "shortcuts":[],"generatorApp":"bubblewrap-cli","fallbackType":"customtabs","features":{},"splashScreenFadeOutDuration":300,
+           "isMetaQuest":true,"horizonOSAppMode":"immersive","minSdkVersion":23}
+          JSON
+          cd /tmp/twa
+          yes | bubblewrap update --skipVersionUpgrade
+          yes | BUBBLEWRAP_KEYSTORE_PASSWORD="$PASS" BUBBLEWRAP_KEY_PASSWORD="$PASS" bubblewrap build --skipPwaValidation || true
+          test -f app-release-signed.apk
+          cp app-release-signed.apk "$GITHUB_WORKSPACE/monster-extraction.apk"
+          FP=$(keytool -list -v -keystore ~/signing/key.jks -alias game -storepass "$PASS" | awk '/SHA256:/{print $2; exit}')
+          mkdir -p "$GITHUB_WORKSPACE/.well-known"
+          echo "[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"android_app\",\"package_name\":\"com.monsterextraction.game\",\"sha256_cert_fingerprints\":[\"$FP\"]}}]" > "$GITHUB_WORKSPACE/.well-known/assetlinks.json"
+      - name: Publish the APK and the site verification file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-$GITHUB_RUN_NUMBER" monster-extraction.apk --title "Quest APK $GITHUB_RUN_NUMBER" --notes "Sideload onto a Quest in Developer Mode."
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add .well-known/assetlinks.json
+          git diff --cached --quiet || { git commit -m "Update app verification file"; git push; }
