@@ -25,6 +25,7 @@ button{font:inherit;padding:10px 28px;cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -92,21 +93,28 @@ const towers=[];
 // repeated pieces are instanced so the whole city's worth costs one draw call each
 const inst={slab:[],rail:[],broken:[],debris:[]};
 function piece(kind,w,h,d,x,y,z,rx=0,ry=0,rz=0){inst[kind].push([w,h,d,x,y,z,rx,ry,rz])}
-const glassSkin=(()=>{const t=paint(512,(g,r)=>{g.fillStyle='#20262c';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=64){const k=Math.random();g.fillStyle=k<.14?'#050608':k<.18?'#c9a45a':`rgb(${r(55,90)|0},${r(85,125)|0},${r(110,150)|0})`;g.fillRect(x+3,y+5,58,104);g.fillStyle='rgba(200,225,240,.18)';g.beginPath();g.moveTo(x+3,y+80);g.lineTo(x+40,y+5);g.lineTo(x+58,y+5);g.lineTo(x+3,y+109);g.fill();
-if(k>.86){g.strokeStyle='rgba(0,0,0,.8)';g.lineWidth=2;for(let i=0;i<6;i++){g.beginPath();g.moveTo(x+32,y+60);g.lineTo(x+r(4,60),y+r(6,108));g.stroke()}}}});
-t.wrapS=t.wrapT=THREE.RepeatWrapping;return new THREE.MeshPhongMaterial({map:t,shininess:90,specular:0x667788,fog:false,color:0x8d98a6})})();
-function skyscraper(x,z,height){const first=S.children.length,w=18,d=18,built=tower(w,height,d,x,z,glassSkin);walls.push(...built.solidParts);
-const steel=new THREE.MeshPhongMaterial({color:0x2a2e33,fog:false});const add=(bw,bh,bd,px,py,pz,m=steel)=>{const o=box(bw,bh,bd,0,px,py,pz);o.material=m;return o};
-add(12,14,12,x,height+7,z,glassSkin);add(13,.6,13,x,height+14,z);add(.5,16,.5,x+2,height+22,z-2);
-for(let i=0;i<22;i++)add(.35,R1(1,7),.35,x+R1(-6,6),height+15,z+R1(-6,6)).rotation.set(R1(-.5,.5),0,R1(-.5,.5));
-for(const y of[height*.35,height*.62,height*.85])for(const sx of[-1,1])add(w+.4,.4,.5,x,y,z+sx*d/2);
-S.children.slice(first).forEach(o=>o.userData.tall=true);fire(x+R1(-4,4),height+1,z+R1(-4,4),4);smoke(x,height+3,z);
-built.floor.material=floorFor(1);towers.push({bx:x,bz:z,w,d,kind:1,door:built.door,g:null,stuff:[]})}
-const SKY=[[-48,-48,88],[72,48,74]];
-for(let bx=-192;bx<=192;bx+=24)for(let bz=-192;bz<=192;bz+=24){const sky_=SKY.find(s=>s[0]===bx&&s[1]===bz);if(sky_){skyscraper(bx,bz,sky_[2]);continue}
+// downloaded building models (see README for credits). An invisible box gives each one its collision.
+const shells=[],MODELS={apartment:{size:[10.32,18.1,5.8],off:[0,0]},skyscraper:{size:[6.71,32.08,10.26],off:[.465,0]},small:{size:[.84,1.28,.97],off:[0,-.065]}};
+function shell(type,x,z,sx,sy){const{size}=MODELS[type],rot=Math.random()*4|0,w=(rot%2?size[2]:size[0])*sx,d=(rot%2?size[0]:size[2])*sx,height=size[1]*sy;
+const proxy=box(w,height,d,0,x,height/2,z);proxy.material=new THREE.MeshBasicMaterial({visible:false});proxy.userData.tall=type==='skyscraper';walls.push(proxy);
+const s={type,x,z,bx:x,bz:z,w,d,height,rot,sx,sy,proxy};shells.push(s);return s}
+function loadModel(type){const tall=type==='skyscraper',fail=()=>{for(const s of shells)if(s.type===type){s.proxy.material=skins[Math.random()*6|0]}};
+if(!THREE.OBJLoader)return fail();
+const flat=(c,o={})=>new THREE.MeshPhongMaterial({color:c,shininess:8,...o});
+const skin=type==='small'?null:flat(tall?0xaab4c2:0xb4aca0,{map:new THREE.TextureLoader().load(`models/${type}.png`),fog:!tall});
+const kenney={border:flat(0x3a3936),_defaultMat:flat(0x77716a),door:flat(0x17130f),window:flat(0x1c2a33,{shininess:90}),roof:flat(0x2e3a30)};
+new THREE.OBJLoader().load(`models/${type}.obj`,obj=>{obj.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material=skin||(Array.isArray(o.material)?o.material.map(m=>kenney[m.name]||kenney._defaultMat):kenney[o.material.name]||kenney._defaultMat)}});
+const{off}=MODELS[type];obj.position.set(-off[0],0,-off[1]);
+for(const s of shells)if(s.type===type){const g=new THREE.Group();g.add(obj.clone());g.scale.set(s.sx,s.sy,s.sx);g.rotation.y=s.rot*Math.PI/2;g.position.set(s.x,0,s.z);S.add(g);if(!tall)scenery.push(g)}},undefined,fail)}
+const SKY=[[-48,-48,90],[72,48,74]];
+for(let bx=-192;bx<=192;bx+=24)for(let bz=-192;bz<=192;bz+=24){const sky_=SKY.find(s=>s[0]===bx&&s[1]===bz);if(sky_){shell('skyscraper',bx,bz,1.9,sky_[2]/32.08);fire(bx,sky_[2]+1,bz,4);smoke(bx,sky_[2]+3,bz);continue}
 if(Math.random()<.08){for(let i=0;i<6;i++){const s=R1(1,3);walls.push(box(s,s*.6,s,0x5a544c,bx+R1(-7,7),s*.3,bz+R1(-7,7)))}continue}
 const apartment=Math.random()<.78,floorsUp=apartment?4+(Math.random()*3|0):1;
 const w=apartment?R1(13,17):R1(9,11),d=apartment?R1(13,17):R1(9,11),h=apartment?floorsUp*FH+.6:FH+R1(.4,1.2),c=[0x5e5148,0x4d5258,0x66604f,0x56403a][Math.random()*4|0];
+// most use the downloaded models; the rest can still be entered
+if(Math.random()<(apartment?.7:.5)){const s=apartment?shell('apartment',bx,bz,1.4,R1(1.15,1.5)):shell('small',bx,bz,9,R1(7,9));
+for(const sd of[-1,1])for(let i=0;i<(apartment?6:18);i++){const q=R1(.2,apartment?.8:1.1);piece('debris',q,q*.6,q,bx+sd*(s.w/2+R1(.2,1.4)),q*.3,bz+R1(-s.d/2,s.d/2),R1(-.6,.6),R1(0,3),R1(-.6,.6))}
+const t=Math.random();if(t<.1){fire(bx+(s.w/2+.4),R1(2,6),bz,.5);smoke(bx,s.height+1,bz)}else if(t<.22)smoke(bx,s.height,bz);continue}
 const built=tower(w,h,d,bx,bz),face=built.face;walls.push(...built.solidParts);const kind=apartment?(Math.random()<.8?0:2):Math.random()*3|0;built.floor.material=floorFor(kind);towers.push({bx,bz,w,d,kind,door:built.door,g:null,stuff:[]});
 if(apartment){ // balconies on the two sides without the entrance, some hanging broken
 for(let f=1;f<floorsUp;f++)for(const sx of[-1,1])for(const off of[-d/4,d/4]){if(Math.random()<.12)continue;const x=bx+sx*(w/2+.55),y=f*FH+.15,z=bz+off,tilt=Math.random()<.1?-sx*R1(.25,.6):0;
@@ -122,6 +130,7 @@ if(Math.random()<.15)fire(bx,h+.5,bz,2),smoke(bx,h+1,bz)}}
 {const unit_=new THREE.BoxGeometry(1,1,1),look={slab:0x8a857a,rail:0x26282b,broken:0x7d5446,debris:0x66615a},o=new THREE.Object3D();
 for(const k in inst){const list=inst[k];if(!list.length)continue;const mesh=new THREE.InstancedMesh(unit_,new THREE.MeshPhongMaterial({color:look[k],shininess:6,flatShading:true}),list.length);
 list.forEach(([w,h,d,x,y,z,rx,ry,rz],i)=>{o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(w,h,d);o.updateMatrix();mesh.setMatrixAt(i,o.matrix)});mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;S.add(mesh)}}
+for(const k in MODELS)setTimeout(()=>loadModel(k),0);
 const pm=(c,sh=60,sp=0x777777)=>new THREE.MeshPhongMaterial({color:c,shininess:sh,specular:sp}),glass=pm(0x14202a,140,0xaabbcc),tyre=pm(0x0d0d0e,6,0x111111),alloy=pm(0x8c9096,90,0xcccccc),trim=pm(0x1a1b1d,20,0x222222),lamp=pm(0xd8d6c0,120,0xffffff),tail=pm(0x7a0d0a,80,0x884444),paints=[0x6b2f25,0x2f4256,0x55584f,0x8a8d90,0x1d1e21,0x7a6a2a].map(c=>pm(c)),rust=pm(0x4a2c1a,5,0x110800),burnt=pm(0x17130f,8,0x111111);
 function side(pts,w){const sh=new THREE.Shape();pts.forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));const g=new THREE.ExtrudeGeometry(sh,{depth:w-.16,bevelEnabled:true,bevelThickness:.08,bevelSize:.06,bevelSegments:3});g.rotateY(-Math.PI/2);g.translate((w-.16)/2,0,0);return g}
 const bodyG=side([[-2.15,.42],[-2.2,.72],[-1.95,.92],[-1,1.02],[1.35,1.05],[2.1,.98],[2.2,.6],[2.1,.4],[1.75,.4],[1.65,.74],[1.35,.86],[1.05,.74],[.95,.4],[-.95,.4],[-1.05,.74],[-1.35,.86],[-1.65,.74],[-1.75,.4]],2),
@@ -317,7 +326,7 @@ jy=vy=0;hp=100;slots=[];cur=0;trigger=false;equip(null);ammo=0;carry=0;reload=co
 const far=[...exits].sort((a,b)=>Math.hypot(b.x-sx,b.z-sz)-Math.hypot(a.x-sx,a.z-sz)).slice(0,3);for(const x of exits)x.open=x.pad.visible=x.beam.visible=far.includes(x);
 for(let i=0;i<(LITE?22:55);i++)monster(i<(LITE?4:10)?'fly':i<(LITE?8:20)?'run':undefined);monster('boss');for(let i=0;i<(LITE?23:56);i++)soldier();
 note='';noteT=0;if(held&&held.o)held.o.parent.remove(held.o);held=helm=armor=bag=null;
-for(const{bx,bz,w,d}of towers){const corners=[[-1,-1],[1,-1],[-1,1],[1,1]].sort(()=>Math.random()-.5).slice(0,2+(Math.random()*3|0));
+for(const{bx,bz,w,d}of [...towers,...shells.filter(s=>s.type!=='skyscraper')]){const corners=[[-1,-1],[1,-1],[-1,1],[1,1]].sort(()=>Math.random()-.5).slice(0,2+(Math.random()*3|0));
 for(const[ex,ez]of corners){const g=new THREE.Group(),lid=new THREE.Group(),n=Math.random();g.position.set(bx+ex*(w/2-1.4),0,bz+ez*(d/2-1));g.rotation.y=ez<0?0:Math.PI;S.add(g);
 loot.push({g,lid,type:n<.55?'wood':n<.8?'green':'tan',built:false,open:false,gun:null,items:[],show:null,room:[bx,bz,w,d]})}}
 run=true;$('menu').style.display='none';if(!vr)try{R.domElement.requestPointerLock()?.catch?.(()=>{})}catch(e){}
