@@ -288,7 +288,7 @@ function growl(vol,f){if(!au)return;const o=au.createOscillator(),v=au.createGai
 function start(){au=au||new (window.AudioContext||window.webkitAudioContext)();au.resume();clearGore();mons.concat(loot).forEach(o=>S.remove(o.g));mons=[];loot=[];
 jy=vy=0;hp=100;slots=[];cur=0;trigger=false;equip(null);ammo=0;carry=0;reload=cool=ext=0;spawn=4;yaw=pitch=0;C.position.set(9999,1.7,9999);let sx,sz;do{[sx,sz]=free()}while(Math.hypot(sx,sz+204)<60);C.position.set(sx,1.7,sz);yaw=Math.atan2(sx,sz);
 const far=[...exits].sort((a,b)=>Math.hypot(b.x-sx,b.z-sz)-Math.hypot(a.x-sx,a.z-sz)).slice(0,3);for(const x of exits)x.open=x.pad.visible=x.beam.visible=far.includes(x);
-for(let i=0;i<(LITE?45:110);i++)monster(i<(LITE?8:20)?'fly':i<(LITE?16:40)?'run':undefined);monster('boss');for(let i=0;i<(LITE?8:14);i++)soldier();
+for(let i=0;i<(LITE?22:55);i++)monster(i<(LITE?4:10)?'fly':i<(LITE?8:20)?'run':undefined);monster('boss');for(let i=0;i<(LITE?23:56);i++)soldier();
 note='';noteT=0;if(held&&held.o)held.o.parent.remove(held.o);held=helm=armor=bag=null;
 for(const{bx,bz,w,d}of towers){const corners=[[-1,-1],[1,-1],[-1,1],[1,1]].sort(()=>Math.random()-.5).slice(0,2+(Math.random()*3|0));
 for(const[ex,ez]of corners){const g=new THREE.Group(),lid=new THREE.Group(),n=Math.random();g.position.set(bx+ex*(w/2-1.4),0,bz+ez*(d/2-1));g.rotation.y=ez<0?0:Math.PI;S.add(g);
@@ -489,7 +489,7 @@ if(vr)move(p,(-Math.sin(yaw)*-stick.y+Math.cos(yaw)*stick.x)*(stick.run?9:4.5)*d
 move(p,(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v,(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v,.4);
 cool-=dt;flash-=dt;if(reload>0&&(reload-=dt)<=0&&slots.length)ammo=W().mag;
 if(trigger&&W()?.auto)shoot();
-if((spawn-=dt)<0){spawn=4;if(mons.length<(LITE?60:180))monster()}
+if((spawn-=dt)<0){spawn=4;if(mons.length<(LITE?60:180)){if(Math.random()<.5)soldier();else monster()}}
 for(const m of [...mons]){if(m.crawl&&(m.bleed-=dt)<=0){m.bleed+=2;m.hp-=5;drawBar(m);const q=m.g.position;stain(q.x,q.z,R1(.35,.8));if(m.hp<=0){kill(m);continue}}
 const q=m.g.position,dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);
 if(m.soldier){soldierAI(m,dt,d,dx,dz);continue}
