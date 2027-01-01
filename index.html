@@ -598,11 +598,11 @@ function aim(sp){const Rt=pad('right')||hands[0];Rt.updateWorldMatrix(true,false
 ray.ray.direction.set(R1(-sp,sp),R1(-sp,sp),-1).normalize().transformDirection(Rt.matrixWorld);ray.camera=VC}
 const vrb=$('vrb');
 function noVR(why){vrb.textContent='VR not available here';$('vrn').textContent=why}
-if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(!ok)return noVR('Download this game and open it on a PC with a VR headset connected.');vrb.disabled=false;vrb.textContent='Enter VR'}).catch(()=>noVR('This preview blocks VR. Download the game file and open it in Chrome or Edge.'));
+if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(!ok)return noVR('Download this game and open it on a PC with a VR headset connected.');vrb.disabled=false;vrb.textContent='Enter VR';if(window.getDigitalGoodsService!==undefined||document.referrer.startsWith('android-app:')||matchMedia('(display-mode: standalone)').matches)vrb.onclick(true)}).catch(()=>noVR('This preview blocks VR. Download the game file and open it in Chrome or Edge.'));
 else noVR('This browser has no WebXR. Try Chrome or Edge with a headset connected.');
-vrb.onclick=async()=>{try{const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});au=au||new (window.AudioContext||window.webkitAudioContext)();au.resume();document.exitPointerLock?.();
+vrb.onclick=async auto=>{try{const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});au=au||new (window.AudioContext||window.webkitAudioContext)();au.resume();document.exitPointerLock?.();
 session.addEventListener('end',()=>{vr=false;run=false;trigger=false;$('menu').style.display='flex';GS.add(gun);offhand.visible=true;R.shadowMap.enabled=!LITE;gun.traverse(o=>{if(o.material===sleeve||o.material===vest)o.visible=true});if(run)equip(slots[cur].id);C.position.y=1.7;run=false;$('menu').style.display='flex'});
-await R.xr.setSession(session);vr=true;place=true;run=false;R.shadowMap.enabled=false;$('msg').textContent='Monster Extraction'}catch(e){noVR('VR could not start: '+e.message)}};
+await R.xr.setSession(session);vr=true;place=true;run=false;R.shadowMap.enabled=false;$('msg').textContent='Monster Extraction'}catch(e){if(auto!==true)noVR('VR could not start: '+e.message)}};
 // VR only: no keyboard or mouse play
 onkeydown=onkeyup=onmousemove=null;R.domElement.onmousedown=null;$('go').onclick=null;
 R.setAnimationLoop(loop);
