@@ -34,7 +34,7 @@ jobs:
           HOST="${GITHUB_REPOSITORY_OWNER}.github.io"
           RAW="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main"
           cat > /tmp/twa/twa-manifest.json <<JSON
-          {"packageId":"com.monsterextraction.game","host":"$HOST","name":"Monster Extraction","launcherName":"Monsters",
+          {"packageId":"com.monsterextraction.game","host":"$HOST","name":"Bermuda","launcherName":"Bermuda",
            "display":"standalone","orientation":"landscape","themeColor":"#000000","navigationColor":"#000000","backgroundColor":"#000000",
            "enableNotifications":false,"startUrl":"/","iconUrl":"$RAW/icon-512.png","maskableIconUrl":"$RAW/icon-512.png",
            "fullScopeUrl":"https://$HOST/",
@@ -46,7 +46,7 @@ jobs:
           yes | bubblewrap update --skipVersionUpgrade
           yes | BUBBLEWRAP_KEYSTORE_PASSWORD="$PASS" BUBBLEWRAP_KEY_PASSWORD="$PASS" bubblewrap build --skipPwaValidation || true
           test -f app-release-signed.apk
-          cp app-release-signed.apk "$GITHUB_WORKSPACE/monster-extraction.apk"
+          cp app-release-signed.apk "$GITHUB_WORKSPACE/bermuda.apk"
           FP=$(keytool -list -v -keystore ~/signing/key.jks -alias game -storepass "$PASS" | awk '/SHA256:/{print $2; exit}')
           mkdir -p "$GITHUB_WORKSPACE/.well-known"
           echo "[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"android_app\",\"package_name\":\"com.monsterextraction.game\",\"sha256_cert_fingerprints\":[\"$FP\"]}}]" > "$GITHUB_WORKSPACE/.well-known/assetlinks.json"
@@ -54,7 +54,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-$GITHUB_RUN_NUMBER" monster-extraction.apk --title "Quest APK $GITHUB_RUN_NUMBER" --notes "Sideload onto a Quest in Developer Mode."
+          gh release create "build-$GITHUB_RUN_NUMBER" bermuda.apk --title "Quest APK $GITHUB_RUN_NUMBER" --notes "Sideload onto a Quest in Developer Mode."
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add .well-known/assetlinks.json

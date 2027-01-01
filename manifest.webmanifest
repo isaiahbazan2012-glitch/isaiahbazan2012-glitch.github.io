@@ -1,6 +1,6 @@
 {
-  "name": "Monster Extraction",
-  "short_name": "Monsters",
+  "name": "Bermuda",
+  "short_name": "Bermuda",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

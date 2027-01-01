@@ -1,4 +1,3 @@
-# monster-extraction
-Soldier model: "Soldier" by KolosStudios.
+# Bermuda
 
-Building models: "Apartment building" and "Skyscraper" by Poly by Google (CC BY, via Poly Pizza); "Small Building" by Kenney.
+A new VR game. The old game is saved on the `monster-extraction-backup` branch.
