@@ -23,7 +23,7 @@ jobs:
           key: quest-signing-key-v1
       - name: Build the APK
         run: |
-          set -eo pipefail
+          set -e
           mkdir -p ~/signing ~/.bubblewrap /tmp/twa
           [ -f ~/signing/pass ] || openssl rand -hex 16 > ~/signing/pass
           PASS=$(cat ~/signing/pass)
