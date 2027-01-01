@@ -37,7 +37,7 @@ jobs:
           {"packageId":"com.monsterextraction.game","host":"$HOST","name":"Monster Extraction","launcherName":"Monsters",
            "display":"standalone","orientation":"landscape","themeColor":"#000000","navigationColor":"#000000","backgroundColor":"#000000",
            "enableNotifications":false,"startUrl":"/","iconUrl":"$RAW/icon-512.png","maskableIconUrl":"$RAW/icon-512.png",
-           "webManifestUrl":"https://$HOST/manifest.webmanifest","fullScopeUrl":"https://$HOST/",
+           "fullScopeUrl":"https://$HOST/",
            "signingKey":{"path":"$HOME/signing/key.jks","alias":"game"},"appVersionName":"1.$GITHUB_RUN_NUMBER","appVersionCode":$GITHUB_RUN_NUMBER,
            "shortcuts":[],"generatorApp":"bubblewrap-cli","fallbackType":"customtabs","features":{},"splashScreenFadeOutDuration":300,
            "isMetaQuest":true,"horizonOSAppMode":"immersive","minSdkVersion":23}
