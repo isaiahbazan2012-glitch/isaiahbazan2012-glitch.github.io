@@ -23,7 +23,8 @@ button{font:inherit;padding:10px 28px;cursor:pointer}
 <div id="menu"><h1>Monster Extraction VR</h1><p id="msg">Go inside buildings, open the crates, then stand in an open green beacon to extract.<br>Die and you lose what you’re carrying.</p>
 <p>VR headset required. Controls are shown inside the headset.</p><button id="go">Start raid</button> <button id="vrb" disabled>Checking for VR…</button><p id="vrn"></p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -240,16 +241,18 @@ for(let i=0;i<8;i++){part(g,ball(.045),bone,0,.98+i*.1,-.3-Math.sin(i*.4)*.07);p
 const arms=[limb(-.46,1.6,1.05,true),limb(.46,1.6,1.05,true)],legs=[limb(-.18,.85,.82),limb(.18,.85,.82)];
 const chest=g.children[0];chest.userData.keep=true;bake(head,look+'h');bake(jaw,look+'j');bake(g,look+'b');
 g.scale.setScalar(boss?3:big?1.45:1);g.position.set(x,0,z);S.add(g);arms.forEach(l=>l.userData.limb='arm');legs.forEach(l=>l.userData.limb='leg');head.userData.limb='head';g.rotation.order='YXZ';mons.push({g,head,jaw,chest,glow,atk:0,hand:0,stride:0,arms,legs,t:Math.random()*9,boss,run,hp:boss?500:run?600:700,speed:boss?2.6:run?6:big?2.2:3.2,bite:0,awake:false});bar(boss?2.6:2.35)}
-// ---- soldiers: a motion-captured, skinned character, with a simple stand-in if it can't download ----
+// ---- soldiers: "Soldier" by KolosStudios (soldier.fbx), with a simple stand-in if it can't load ----
 let soldierAsset=null;
-const SOLDIER_URLS=['https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Soldier.glb','https://threejs.org/examples/models/gltf/Soldier.glb'];
-function loadSoldier(i){if(!THREE.GLTFLoader||!THREE.SkeletonUtils||i>=SOLDIER_URLS.length)return;
-new THREE.GLTFLoader().load(SOLDIER_URLS[i],gltf=>{gltf.scene.traverse(o=>{if(o.isMesh&&o.material.map){o.material.map.encoding=THREE.LinearEncoding;o.material.needsUpdate=true}});soldierAsset=gltf;for(const m of mons)if(m.soldier)dressSoldier(m)},undefined,()=>loadSoldier(i+1))}
-loadSoldier(0);
-function dressSoldier(m){try{const body=THREE.SkeletonUtils.clone(soldierAsset.scene);body.rotation.y=Math.PI;body.traverse(o=>{if(o.isMesh){o.raycast=()=>{};o.frustumCulled=false;o.castShadow=true}});
-const mixer=new THREE.AnimationMixer(body),clip=n=>soldierAsset.animations.find(a=>a.name===n),idle=mixer.clipAction(clip('Idle')),walk=mixer.clipAction(clip('Walk'));idle.play();walk.play();walk.setEffectiveWeight(0);
-const bone=n=>body.getObjectByName('mixamorig'+n);m.bones=['Right','Left'].map(s=>[bone(s+'Arm'),bone(s+'ForeArm'),bone(s+'Hand')]);
-m.g.remove(m.stand);m.g.add(body);m.mixer=mixer;m.idle=idle;m.walk=walk}catch(e){console.warn('soldier model',e)}}
+if(THREE.FBXLoader&&THREE.SkeletonUtils)new THREE.FBXLoader().load('soldier.fbx',o=>{soldierAsset=o;for(const m of mons)if(m.soldier)dressSoldier(m)},undefined,e=>console.warn('soldier.fbx',e));
+const LEGS=['uplegL','legL','uplegR','legR'];
+function dressSoldier(m){try{const body=THREE.SkeletonUtils.clone(soldierAsset),bone=n=>body.getObjectByName(n),extra=[];
+body.traverse(o=>{if(o.name.startsWith('M4'))extra.push(o);if(o.isMesh){o.raycast=()=>{};o.frustumCulled=false;o.castShadow=true}});for(const o of extra)o.visible=false;
+const mixer=new THREE.AnimationMixer(body),clip=end=>soldierAsset.animations.find(a=>a.name.endsWith(end)),stand=mixer.clipAction(clip('Standing')),aim=mixer.clipAction(clip('Standing_Aim'));stand.play();aim.play();aim.setEffectiveWeight(0);mixer.update(0);
+// size and turn the model from its own skeleton: 1.8 m tall, toes pointing forward
+body.updateMatrixWorld(true);const at=n=>bone(n).getWorldPosition(new THREE.Vector3()),top=at('head_end'),toe=at('toeL'),foot=at('footL'),k=1.75/(top.y-toe.y);if(!(k>0&&isFinite(k)))throw Error('bad size');
+const holder=new THREE.Group(),mid=at('hips');body.position.x-=mid.x;body.position.z-=mid.z;body.position.y-=toe.y;holder.add(body);holder.scale.setScalar(k);holder.rotation.y=-Math.atan2(toe.x-foot.x,toe.z-foot.z);
+m.rest=LEGS.map(n=>bone(n).quaternion.clone());m.legBones=LEGS.map(bone);m.feet=['footL','footR'].map(bone);m.hand=bone('handR');if(!m.hand||m.legBones.some(b=>!b))throw Error('missing bones');
+m.g.remove(m.stand);m.g.add(holder);m.mixer=mixer;m.idle=stand;m.aim=aim;m.step=0}catch(e){console.warn('soldier model',e)}}
 const hitMat=new THREE.MeshBasicMaterial({visible:false}),fatigue=new THREE.MeshPhongMaterial({color:0x4a4c36,shininess:8}),gear_=new THREE.MeshPhongMaterial({color:0x23261d,shininess:20}),skin_=new THREE.MeshPhongMaterial({color:0x9c6f52,shininess:14});
 function standIn(){const s=new THREE.Group();
 part(s,rod(.2,.17,.62),fatigue,0,1.18,0);part(s,new THREE.BoxGeometry(.44,.4,.3),gear_,0,1.25,0);for(const x of[-.13,0,.13])part(s,new THREE.BoxGeometry(.1,.14,.07),gear_,x,1.1,.17);
@@ -278,9 +281,11 @@ m.wait-=dt;if(clear&&m.wait<=0){m.wait=R1(.8,1.4);m.lit=.07;m.flash.visible=true
 g.updateMatrixWorld(true);const a=m.weapon.localToWorld(new THREE.Vector3(0,.01,-.72)),b=new THREE.Vector3(C.position.x,C.position.y-.25,C.position.z),len=a.distanceTo(b);
 if(m.tracer)S.remove(m.tracer);m.tracer=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,len),tracerMat);m.tracer.position.copy(a).lerp(b,.5);m.tracer.lookAt(b);S.add(m.tracer);
 if(Math.random()<.7)hurt(9)}}
-if(m.mixer&&g.visible){m.walk.setEffectiveWeight(moving?1:0);m.idle.setEffectiveWeight(moving?0:1);m.mixer.update(dt);g.updateMatrixWorld(true);
-const[r,l]=m.bones;if(r[0]&&l[0]){aimBone(r[0],r[1],-.3,-.85,.15,g);aimBone(r[1],r[2],.25,-.05,.95,g);aimBone(l[0],l[1],.1,-.6,.75,g);aimBone(l[1],l[2],-.6,.1,.75,g);
-r[2].getWorldPosition(va);g.worldToLocal(va);m.weapon.position.set(va.x,va.y+.12,va.z+.14)}}
+if(m.mixer&&g.visible){m.aim.setEffectiveWeight(m.awake?1:0);m.idle.setEffectiveWeight(m.awake?0:1);m.mixer.update(dt);
+// the file has no walk animation, so the legs are swung here
+m.legBones.forEach((b,i)=>b.quaternion.copy(m.rest[i]));g.updateMatrixWorld(true);
+if(moving){m.step+=dt*7;for(const[j,s]of[[0,0],[2,1]]){const ph=m.step+s*Math.PI,sw=Math.sin(ph)*.5,bend=Math.max(0,Math.cos(ph))*.8,up=m.legBones[j],low=m.legBones[j+1];aimBone(up,low,0,-1,sw,g);aimBone(low,m.feet[s],0,-1,sw-bend,g)}}
+m.hand.getWorldPosition(va);g.worldToLocal(va);m.weapon.position.set(va.x,va.y+.12,va.z+.11)}
 else if(!m.mixer)m.stand.position.y=moving?Math.abs(Math.sin(performance.now()/130))*.04:0}
 
 let au;
