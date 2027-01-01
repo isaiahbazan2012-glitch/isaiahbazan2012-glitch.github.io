@@ -14,8 +14,27 @@ R.setSize(innerWidth,innerHeight);R.xr.enabled=true;document.body.prepend(R.domE
 const S=new THREE.Scene();S.background=new THREE.Color(0x8ec9ee);
 const C=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.05,600),rig=new THREE.Group();C.position.y=1.7;rig.add(C);S.add(rig);
 S.add(new THREE.HemisphereLight(0xffffff,0x556644,1));
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshLambertMaterial({color:0x8a8f86}));ground.rotation.x=-Math.PI/2;S.add(ground);
-S.add(new THREE.GridHelper(500,250,0x666a63,0x747971));
+// ---- the ocean: you stand on the sea floor ----
+const WATER=0x0b5a7a;S.background=new THREE.Color(WATER);S.fog=new THREE.Fog(WATER,3,38);
+const rnd=(a,b)=>a+Math.random()*(b-a),mat=c=>new THREE.MeshLambertMaterial({color:c});
+const sandGeo=new THREE.PlaneGeometry(200,200,140,140),sp=sandGeo.attributes.position;
+for(let i=0;i<sp.count;i++){const x=sp.getX(i),y=sp.getY(i),far=Math.min(1,Math.hypot(x,y)/8);sp.setZ(i,(Math.sin(x*.35)*Math.cos(y*.28)*.5+Math.sin(x*1.7+y*.9)*.06)*far+rnd(-.02,.02))}
+sandGeo.computeVertexNormals();const sand=new THREE.Mesh(sandGeo,mat(0xc9b583));sand.rotation.x=-Math.PI/2;S.add(sand);
+const rockGeo=new THREE.DodecahedronGeometry(1,0),rocks=[0x4d5350,0x5e5a4e,0x3f4a4c].map(mat);
+for(let i=0;i<120;i++){const a=rnd(0,7),r=rnd(4,45),s=rnd(.15,1.3),o=new THREE.Mesh(rockGeo,rocks[i%3]);o.position.set(Math.cos(a)*r,s*.25,Math.sin(a)*r);o.scale.set(s,s*rnd(.4,.9),s);o.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));S.add(o)}
+const coralGeo=new THREE.CylinderGeometry(.03,.07,1,6),corals=[0xd8506a,0xe8863a,0x9a55b8,0xe0c04a].map(mat);
+for(let i=0;i<60;i++){const a=rnd(0,7),r=rnd(3.5,30),g=new THREE.Group(),m=corals[i%4];g.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
+for(let j=0;j<6;j++){const c=new THREE.Mesh(coralGeo,m),len=rnd(.25,.8);c.scale.y=len;c.rotation.set(rnd(-.8,.8),0,rnd(-.8,.8));c.position.set(0,len/2,0).applyEuler(c.rotation);g.add(c)}S.add(g)}
+const weedMat=new THREE.MeshLambertMaterial({color:0x2f7a3a,side:THREE.DoubleSide}),weedGeo=new THREE.PlaneGeometry(.12,1,1,6),weeds=[];weedGeo.translate(0,.5,0);
+for(let i=0;i<220;i++){const a=rnd(0,7),r=rnd(3,32),w=new THREE.Mesh(weedGeo,weedMat);w.position.set(Math.cos(a)*r,-.05,Math.sin(a)*r);w.rotation.y=rnd(0,7);w.scale.y=rnd(.5,2.6);S.add(w);weeds.push(w)}
+const surface=new THREE.Mesh(new THREE.PlaneGeometry(200,200,60,60),new THREE.MeshBasicMaterial({color:0x8fe0ee,transparent:true,opacity:.28,side:THREE.DoubleSide,wireframe:true}));surface.rotation.x=Math.PI/2;surface.position.y=9;S.add(surface);
+const rays=[];const rayMat=new THREE.MeshBasicMaterial({color:0xbfefff,transparent:true,opacity:.06,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+for(let i=0;i<10;i++){const o=new THREE.Mesh(new THREE.CylinderGeometry(.3,1.6,10,10,1,true),rayMat);o.position.set(rnd(-14,14),4.5,rnd(-18,8));o.rotation.z=.25;S.add(o);rays.push(o)}
+const bubbleGeo=new THREE.SphereGeometry(.025,8,6),bubbleMat=new THREE.MeshBasicMaterial({color:0xdff8ff,transparent:true,opacity:.5}),bubbles=[];
+for(let i=0;i<90;i++){const o=new THREE.Mesh(bubbleGeo,bubbleMat);o.position.set(rnd(-12,12),rnd(0,9),rnd(-14,8));o.scale.setScalar(rnd(.4,1.6));S.add(o);bubbles.push(o)}
+function sea(t,dt){for(const w of weeds){w.rotation.z=Math.sin(t*.0012+w.position.x)*.22}
+for(const o of bubbles){o.position.y+=dt*rnd(.3,.7);if(o.position.y>9)o.position.y=0}
+rays.forEach((o,i)=>o.rotation.z=.25+Math.sin(t*.0004+i)*.08);surface.position.y=9+Math.sin(t*.001)*.15}
 // a fish that swims in a slow circle in front of where you start
 const fish=new THREE.Group(),skin=new THREE.MeshPhongMaterial({color:0xff7a1a,shininess:80,specular:0x886644}),white=new THREE.MeshPhongMaterial({color:0xfff3e0}),black=new THREE.MeshBasicMaterial({color:0x080808});
 const blob=(parent,m,sx,sy,sz,x,y,z)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);parent.add(o);return o};
@@ -31,7 +50,7 @@ R.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;const session
 if(session)for(const src of session.inputSources){const a=src.gamepad&&src.gamepad.axes;if(!a)continue;const x=a[2]||0,y=a[3]||0,cam=R.xr.getCamera(C);
 if(src.handedness==='left'&&Math.hypot(x,y)>.18){cam.getWorldQuaternion(q);fwd.set(x,0,y).applyQuaternion(q);fwd.y=0;rig.position.addScaledVector(fwd.normalize(),Math.min(1,Math.hypot(x,y))*3*dt)}
 if(src.handedness==='right'){if(!turned&&Math.abs(x)>.7){head.setFromMatrixPosition(cam.matrixWorld);const ang=-Math.sign(x)*Math.PI/6;rig.position.sub(head).applyAxisAngle(new THREE.Vector3(0,1,0),ang).add(head);rig.position.y=0;rig.rotation.y+=ang;turned=true}if(Math.abs(x)<.3)turned=false}}
-swim(t);R.render(S,C)});
+swim(t);sea(t,dt);R.render(S,C)});
 const vrb=$('vrb');
 const noVR=why=>{vrb.textContent='VR not available here';$('msg').textContent=why};
 vrb.onclick=async auto=>{try{const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});session.addEventListener('end',()=>$('menu').style.display='flex');C.position.y=0;await R.xr.setSession(session);$('menu').style.display='none'}catch(e){if(auto!==true)noVR('VR could not start: '+e.message)}};
